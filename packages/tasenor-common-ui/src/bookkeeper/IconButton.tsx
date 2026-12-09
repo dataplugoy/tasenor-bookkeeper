@@ -1,8 +1,31 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { IconButton as MuiIconButton } from '@mui/material'
-import { HelpOutline, AccountBalance, StarRate, AttachMoney, CreditCard, LocalGroceryStore, AddShoppingCart, PersonAdd, Print, CloudDownload, FormatIndentDecrease, Filter2, Filter3, Filter1, Filter4, LocalOffer, Lock, LockOpen, AttachFile, Functions, Event, Sort, Delete, Storage, CloudUpload, ZoomIn, ZoomOut, Visibility, VisibilityOff, PlaylistAdd, DeleteSweep, Build, Extension, Refresh, Add, AddCircleOutline, Settings, ShowChartTwoTone, Pageview, ExpandMore, ExpandLess, CloudUploadTwoTone, CloudDownloadTwoTone, Update, AddCardOutlined, FilterNone, SwapVert } from '@mui/icons-material'
+import { IconButton as MuiIconButton, SvgIcon, SvgIconProps } from '@mui/material'
+import { HelpOutline, AccountBalance, StarRate, AttachMoney, CreditCard, LocalGroceryStore, AddShoppingCart, PersonAdd, Print, CloudDownload, FormatIndentDecrease, LocalOffer, Lock, LockOpen, AttachFile, Functions, Event, Sort, Delete, Storage, CloudUpload, ZoomIn, ZoomOut, Visibility, VisibilityOff, PlaylistAdd, DeleteSweep, Build, Extension, Refresh, Add, AddCircleOutline, Settings, ShowChartTwoTone, Pageview, ExpandMore, ExpandLess, CloudUploadTwoTone, CloudDownloadTwoTone, Update, AddCardOutlined, SwapVert } from '@mui/icons-material'
 import { haveCursor, Cursor } from '@tasenor/common'
+
+/**
+ * Construct an icon showing a month number in a rounded box.
+ */
+const monthIcon = (month: number) => {
+  const MonthIcon = (props: SvgIconProps) => (
+    <SvgIcon {...props}>
+      <rect x="2.5" y="2.5" width="19" height="19" rx="3" fill="none" stroke="currentColor" strokeWidth="2"/>
+      <text
+        x="12"
+        y="12.5"
+        textAnchor="middle"
+        dominantBaseline="central"
+        fill="currentColor"
+        fontFamily="Arial, Helvetica, sans-serif"
+        fontWeight="bold"
+        fontSize={month < 10 ? 13 : 11}
+        letterSpacing={month < 10 ? 0 : -0.5}>{month}</text>
+    </SvgIcon>
+  )
+  MonthIcon.displayName = `MonthIcon${month}`
+  return MonthIcon
+}
 
 const ICONS = {
   'add-entry': PlaylistAdd,
@@ -33,18 +56,18 @@ const ICONS = {
   plugin: Extension,
   print: Print,
   profit: ShowChartTwoTone,
-  month1: FilterNone,
-  month2: FilterNone,
-  quarter1: Filter1,
-  month4: FilterNone,
-  month5: FilterNone,
-  quarter2: Filter2,
-  month7: FilterNone,
-  month8: FilterNone,
-  quarter3: Filter3,
-  month10: FilterNone,
-  month11: FilterNone,
-  quarter4: Filter4,
+  month1: monthIcon(1),
+  month2: monthIcon(2),
+  quarter1: monthIcon(3),
+  month4: monthIcon(4),
+  month5: monthIcon(5),
+  quarter2: monthIcon(6),
+  month7: monthIcon(7),
+  month8: monthIcon(8),
+  quarter3: monthIcon(9),
+  month10: monthIcon(10),
+  month11: monthIcon(11),
+  quarter4: monthIcon(12),
   refresh: Refresh,
   save: CloudUploadTwoTone,
   sales: AddShoppingCart,
