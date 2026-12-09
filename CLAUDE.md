@@ -101,7 +101,7 @@ Proposed documents (e.g. from the MCP server) live in the per-company `draft` ta
 
 ### Asset Names
 
-Per-company `asset` table (migration `0011_add_assets`) holds names, exchange and ISIN of tradeable assets keyed by `(type, ticker)`. Importers fill it via the optional `TransactionImportConnector.saveAssetInfo()` from `TransactionImportHandler.collectAssetInfo()` (LynxImport reads the IB `Financial Instrument Information` section). The migration backfills from already uploaded `process_files`. The asset report (`AssetReport`) uses it first and falls back to the global `TickerData` lists. Backups carry it as `assets.tsv`; restoring an older backup rebuilds it from the import files.
+Per-company `asset` table (migration `0011_add_assets`) holds names, exchange and ISIN of tradeable assets keyed by `(type, ticker)`. Importers fill it via the optional `TransactionImportConnector.saveAssetInfo()` from `TransactionImportHandler.collectAssetInfo()` (LynxImport reads the IB `Financial Instrument Information` section and capitalizes its all-caps names with `capitalizeAssetName()`). The migration backfills from already uploaded `process_files`. The asset report (`AssetReport`) uses it first and falls back to the global `TickerData` lists. Backups carry it as `assets.tsv`; restoring an older backup rebuilds it from the import files.
 
 ### Database Architecture
 

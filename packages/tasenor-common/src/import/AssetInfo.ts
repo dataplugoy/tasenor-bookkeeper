@@ -13,6 +13,51 @@ export interface AssetInfo {
   source?: string | null
 }
 
+// Words kept in upper case when capitalizing names.
+const UPPERCASE_WORDS = new Set([
+  'ADR', 'ASA', 'BDC', 'ESG', 'ETF', 'ETN', 'LLC', 'OYJ', 'PLC', 'REIT', 'SPDR', 'USA'
+])
+// Short words that are capitalized normally. Other words of at most three letters are taken as abbreviations.
+const SHORT_WORDS = new Set([
+  'AIR', 'ALL', 'AME', 'AND', 'ART', 'BAY', 'BIG', 'BIO', 'CAP', 'CAR', 'CO', 'DEP', 'FOR', 'GAS', 'HUB', 'IN',
+  'INC', 'LAB', 'LTD', 'MED', 'NEW', 'OF', 'OIL', 'ONE', 'PAY', 'RED', 'SUN', 'THE', 'TOP', 'TR', 'TWO', 'WAY'
+])
+// Words written in lower case unless they start the name.
+const LOWERCASE_WORDS = new Set(['AND', 'FOR', 'OF', 'THE'])
+
+/**
+ * Convert a name written all in upper case, like `HEALTHCARE TRUST OF AME-CL A`, to a capitalized form
+ * `Healthcare Trust of Ame-CL A`. Names having any lower case letters are returned as they are.
+ *
+ * Kept as they are: known acronyms, abbreviations of at most three letters (CBL, SBA) or without vowels (PFD),
+ * single letters and words with digits.
+ */
+export function capitalizeAssetName(name: string): string {
+  if (/[a-z]/.test(name) || !/[A-Z]/.test(name)) {
+    return name
+  }
+  const part = (word: string, first: boolean): string => {
+    if (!/^[A-Z][A-Z']*$/.test(word) || word.length === 1 || UPPERCASE_WORDS.has(word)) {
+      return word
+    }
+    if (!SHORT_WORDS.has(word) && (!/[AEIOUY]/.test(word) || word.length <= 3)) {
+      return word
+    }
+    if (!first && LOWERCASE_WORDS.has(word)) {
+      return word.toLowerCase()
+    }
+    return word[0] + word.substring(1).toLowerCase().replace(/'([a-z])/g, (m, c) => `'${c.toUpperCase()}`)
+  }
+  let first = true
+  return name.trim().replace(/\s+/g, ' ').split(' ').map(word => {
+    // Handle compounds like `AME-CL` and `CO/THE` part by part.
+    const pieces = word.split(/([-/])/)
+    const result = pieces.map((p, i) => (p === '-' || p === '/') ? p : part(p, first || pieces[i - 1] === '/')).join('')
+    first = false
+    return result
+  }).join(' ')
+}
+
 /**
  * Split one comma separated line honouring double quotes.
  */
@@ -72,7 +117,7 @@ export function parseLynxInstruments(text: string): AssetInfo[] {
     const category = values['Asset Category']
     const type = category === 'Stocks' ? 'stock' : (category === 'Crypto' ? 'crypto' : null)
     const ticker = values.Symbol
-    const name = values.Description
+    const name = capitalizeAssetName(values.Description || '')
     if (!type || !ticker || !name) {
       continue
     }
