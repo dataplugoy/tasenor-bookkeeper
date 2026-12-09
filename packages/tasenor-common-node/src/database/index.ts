@@ -3,3 +3,4 @@
  */
 export * from './BookkeeperImporter'
 export * from './DB'
+export * from './Assets'

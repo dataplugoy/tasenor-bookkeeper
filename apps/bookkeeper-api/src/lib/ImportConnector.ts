@@ -1,5 +1,5 @@
-import { AccountNumber, Asset, AssetExchange, AssetTransfer, AssetType, CryptoCurrency, Currency, Language, log, StockBookkeeping, StockValueData, TradeableAsset, TransactionDescription, Importer, TransactionApplyResults, BalanceBookkeeping, AccountAddress, Transaction, address2sql, PluginCode, Knowledge, KnowledgeBase, ID, ProcessConfig, setIntersect } from '@tasenor/common'
-import { TransactionImportHandler, ImportPlugin, KnexDatabase, TransactionImportConnector, TransactionUI, SystemError } from '@tasenor/common-node'
+import { AccountNumber, Asset, AssetExchange, AssetTransfer, AssetType, CryptoCurrency, Currency, Language, log, StockBookkeeping, StockValueData, TradeableAsset, TransactionDescription, Importer, TransactionApplyResults, BalanceBookkeeping, AccountAddress, Transaction, address2sql, PluginCode, Knowledge, KnowledgeBase, ID, ProcessConfig, setIntersect, AssetInfo } from '@tasenor/common'
+import { TransactionImportHandler, ImportPlugin, KnexDatabase, TransactionImportConnector, TransactionUI, SystemError, saveAssetInfo } from '@tasenor/common-node'
 import { createTransaction, deleteTransaction } from './importing'
 import { getCryptoRate, getCurrencyRate } from './services'
 import { periodOf } from './period'
@@ -277,6 +277,10 @@ export class ImportConnector implements TransactionImportConnector {
     stock.applyAll(data)
     const type = stock.getType(symbol)
     return stock.has(type, symbol) ? stock.last(type, symbol) : { amount: 0, value: 0 }
+  }
+
+  async saveAssetInfo(assets: AssetInfo[]): Promise<void> {
+    await saveAssetInfo(this.db, assets)
   }
 
   async getVAT(time: Date, transfer: AssetTransfer, currency: Currency): Promise<null | number> {

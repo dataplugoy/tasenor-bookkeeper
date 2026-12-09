@@ -1,4 +1,4 @@
-import { Asset, AssetType, AssetExchange, AccountNumber, TradeableAsset, StockValueData, Currency, AssetTransfer, BalanceBookkeeping, ProcessConfig, AccountAddress } from '@tasenor/common'
+import { Asset, AssetType, AssetExchange, AccountNumber, TradeableAsset, StockValueData, Currency, AssetTransfer, BalanceBookkeeping, ProcessConfig, AccountAddress, AssetInfo } from '@tasenor/common'
 import { ProcessConnector } from '../process'
 
 /**
@@ -35,6 +35,11 @@ export interface TransactionImportConnector extends ProcessConnector {
    * @param currency
    */
   getVAT(time: Date, transfer: AssetTransfer, currency: Currency): Promise<null | number>
+  /**
+   * Store names and identifiers of assets found from the imported files (optional).
+   * @param assets
+   */
+  saveAssetInfo?(assets: AssetInfo[]): Promise<void>
 }
 
 export function isTransactionImportConnector(o: unknown): o is TransactionImportConnector {

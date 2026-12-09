@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import path from 'path'
 import fs from 'fs'
-import { KnexDatabase } from '..'
+import { KnexDatabase, hasAssetTable } from '..'
 import { log, ParsedTsvFileData, BookkeeperConfig, DirectoryPath, TsvFilePath, JsonFilePath, TarFilePath, ProcessModelDetailedData, ImporterModelData, FilePath } from '@tasenor/common'
 import { create } from 'ts-opaque'
 import { system } from '../system'
@@ -153,6 +153,13 @@ export class Exporter {
         const importDir: DirectoryPath = create(path.join(out, 'importers', imp.ownerId + ''))
         const importPath: FilePath = create(path.join(importDir, imp.created + '.json'))
         this.writeJson(importPath, { ...imp, ownerId: undefined })
+      }
+      if (await hasAssetTable(db)) {
+        const lines: ParsedTsvFileData = [['# type', 'ticker', 'name', 'exchange', 'isin', 'source']]
+        for (const a of await db('asset').select('*').orderBy(['type', 'ticker'])) {
+          lines.push([a.type, a.ticker, a.name, a.exchange || '', a.isin || '', a.source || ''].map(s => String(s).replace(/[\t\n]/g, ' ')))
+        }
+        this.writeTsv(create(path.join(out, 'assets.tsv')), lines)
       }
     }
 

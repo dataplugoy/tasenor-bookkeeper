@@ -1,4 +1,4 @@
-import { ImportStateText, NO_SEGMENT, ProcessConfig, warning, month, Language, ucfirst, DirectoryPath } from '@tasenor/common'
+import { ImportStateText, NO_SEGMENT, ProcessConfig, warning, month, Language, ucfirst, DirectoryPath, AssetInfo, parseLynxInstruments } from '@tasenor/common'
 import { InvalidFile, Process, ProcessFile, TransactionImportHandler } from '@tasenor/common-node'
 
 // Matcher for ticker and ISIN code.
@@ -222,6 +222,20 @@ export class LynxHandler extends TransactionImportHandler {
       stage: 'segmented'
     }
     return newState
+  }
+
+  /**
+   * Collect instrument names from the `Financial Instrument Information` section.
+   * @param state
+   */
+  async collectAssetInfo(state: ImportStateText<'analyzed'>): Promise<AssetInfo[]> {
+    const found: Record<string, AssetInfo> = {}
+    for (const file of Object.values(state.files)) {
+      for (const info of parseLynxInstruments(file.lines.map(line => line.text).join('\n'))) {
+        found[`${info.type}:${info.ticker}`] = info
+      }
+    }
+    return Object.values(found)
   }
 
   /**

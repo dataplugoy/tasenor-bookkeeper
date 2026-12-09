@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
-import { TasenorElement, AccountAddress, Asset, AssetExchange, AssetTransfer, AssetTransferReason, AssetType, Currency, Language, TransactionDescription, TransactionApplyResults, debug, realNegative, AccountNumber, realPositive, ProcessConfig, ImportStateText, TextFileLine, SegmentId, NO_SEGMENT, num, ImportSegment, Directions, ImportAnswers, ImportConfig, BalanceSummaryEntry, less, mergeTags, log, DirectoryPath, Timestamp, Timestring, TimeType } from '@tasenor/common'
+import { TasenorElement, AccountAddress, Asset, AssetExchange, AssetTransfer, AssetTransferReason, AssetType, Currency, Language, TransactionDescription, TransactionApplyResults, debug, realNegative, AccountNumber, realPositive, ProcessConfig, ImportStateText, TextFileLine, SegmentId, AssetInfo, NO_SEGMENT, num, ImportSegment, Directions, ImportAnswers, ImportConfig, BalanceSummaryEntry, less, mergeTags, log, DirectoryPath, Timestamp, Timestring, TimeType } from '@tasenor/common'
 import { TransferAnalyzer } from './TransferAnalyzer'
 import hash from 'object-hash'
 import { TransactionUI } from './TransactionUI'
@@ -740,6 +740,15 @@ export class TransactionImportHandler extends TextFileProcessHandler {
 
     const output = new TransactionApplyResults()
 
+    // Store names of the assets, if the source tells them.
+    const connector = this.system.connector as unknown as TransactionImportConnector
+    if (connector.saveAssetInfo) {
+      const assets = await this.collectAssetInfo(state)
+      if (assets.length) {
+        await connector.saveAssetInfo(assets)
+      }
+    }
+
     if (state.result) {
       // Initialize all execution results.
       for (const segmentId of Object.keys(state.result)) {
@@ -788,6 +797,15 @@ export class TransactionImportHandler extends TextFileProcessHandler {
       output: output.toJSON(),
       stage: 'executed'
     }
+  }
+
+  /**
+   * Find names and identifiers of assets from the imported files. By default nothing is found.
+   * @param state
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  async collectAssetInfo(state: ImportStateText<'analyzed'>): Promise<AssetInfo[]> {
+    return []
   }
 
   /**

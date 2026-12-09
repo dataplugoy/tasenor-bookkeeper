@@ -68,7 +68,10 @@
   "METSB": "Metsä Board Oyj B",
   "METSO": "Metso Oyj",
   "MUSTI": "Musti Group Oyj",
-  "NDA_FI": "Nordea Bank Abp",
+  "NDA_FI": [
+    "Nordea Bank Abp",
+    "NDA FI"
+  ],
   "NESTE": "Neste Oyj",
   "NLG1V": "Nurminen Logistics Oyj",
   "NOHO": "NoHo Partners Oyj",
@@ -103,7 +106,10 @@
   "ROVIO": "Rovio Entertainment Oyj",
   "SAGCV": "Saga Furs Oyj C",
   "SAMPO": "Sampo Oyj A",
-  "SANOMA": "Sanoma Oyj",
+  "SANOMA": [
+    "Sanoma Oyj",
+    "SAA1V"
+  ],
   "SCANFL": "Scanfil Oyj",
   "SIILI": "Siili Solutions Oyj",
   "SITOWS": "Sitowise Group Oyj",

@@ -1,5 +1,5 @@
 import { AccountNumber, Language, PluginCode, ReportColumnDefinition, ReportData, ReportFormat, ReportID, ReportLine, ReportMeta, ReportOptions, ReportQueryParams, StockBookkeeping, StockChangeData, Version, getBackendCatalog, ID } from '@tasenor/common'
-import { ReportPlugin } from '@tasenor/common-node'
+import { KnexDatabase, ReportPlugin, getAssetNames } from '@tasenor/common-node'
 import dayjs from 'dayjs'
 import quarterOfYear from 'dayjs/plugin/quarterOfYear'
 dayjs.extend(quarterOfYear)
@@ -88,6 +88,13 @@ class AssetReport extends ReportPlugin {
     ]
   }
 
+  /**
+   * Load asset names stored in the database.
+   */
+  async prepareSettings(db: KnexDatabase, settings: ReportMeta): Promise<void> {
+    settings.assetNames = await getAssetNames(db)
+  }
+
   async extraSQLCondition(): Promise<string | null> {
     return "entry.data->'stock' IS NOT NULL"
   }
@@ -140,15 +147,9 @@ class AssetReport extends ReportPlugin {
       for (const [, asset, amount] of totals) {
         if (amount) {
           const value = bookkeeping.value(asset)
-          // TODO: This is a problematic. It assumes free plugin, since there is no verification.
-          //       There should be mechanism to be passed accessibility to this function and ignore
-          //       call if not subscribed to this plugin.
-          const tickers = await getBackendCatalog().queryBackend('ticker', `${type}:${asset}`)
-          // TODO: How to differentiate between multiple answers? Perhaps need to ask during the import and store somehow?
-          //       If so, we need to query `${type}:${exchange}:${asset}` instead.
           total += value
           lines.push({
-            name: tickers && tickers instanceof Array && tickers.length ? tickers[0].name : '',
+            name: await this.assetName(type, asset, settings),
             values: {
               ticker: asset,
               count: amount,
@@ -171,6 +172,22 @@ class AssetReport extends ReportPlugin {
     }
 
     return lines
+  }
+
+  /**
+   * Find the name of an asset: first the company's own database, then the global ticker lists.
+   */
+  async assetName(type: string, asset: string, settings: ReportMeta): Promise<string> {
+    const known = settings.assetNames && settings.assetNames[`${type}:${asset}`]
+    if (known) {
+      return known
+    }
+    // TODO: This is a problematic. It assumes free plugin, since there is no verification.
+    //       There should be mechanism to be passed accessibility to this function and ignore
+    //       call if not subscribed to this plugin.
+    // Note: When the ticker is in several exchanges, the first one in the priority order of TickerData wins.
+    const tickers = await getBackendCatalog().queryBackend('ticker', `${type}:${asset}`)
+    return tickers && tickers instanceof Array && tickers.length ? tickers[0].name : ''
   }
 
   async postProcess(id, data) {

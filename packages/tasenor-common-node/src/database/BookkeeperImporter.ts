@@ -4,6 +4,7 @@ import fs from 'fs'
 import { system } from '..'
 import { log, BookkeeperConfig, DirectoryPath, Hostname, ProcessedTsvFileData, TarFilePath, TextFilePath, TsvFilePath, error, FilePath, JsonFilePath, Value, ID, ProcessModelDetailedData, ProcessFileModelData, ProcessStepModelData, DatabaseName } from '@tasenor/common'
 import { DB, KnexDatabase } from './DB'
+import { hasAssetTable, saveAssetInfo, updateAssetInfoFromImports } from './Assets'
 
 /**
  * Implementation of the database backup file reading.
@@ -441,6 +442,9 @@ export class BookkeeperImporter {
       await db('process_steps').del()
       await db('processes').del()
       await db('segment_document').del()
+      if (await hasAssetTable(db)) {
+        await db('asset').del()
+      }
     }
   }
 
@@ -480,7 +484,35 @@ export class BookkeeperImporter {
         const imporPaths = glob.sync(path.join(out, 'importers', importerName, '[0-9][0-9][0-9][0-9]-*.json'))
         await this.setImporters(userDb, configPath, imporPaths as JsonFilePath[])
       }
+      await this.setAssets(userDb, path.join(out, 'assets.tsv') as TsvFilePath)
     }
+  }
+
+  /**
+   * Read in asset names, or collect them from the restored import files for older backups.
+   * @param db Database connection.
+   * @param file Path to the asset file.
+   */
+  async setAssets(db: KnexDatabase, file: TsvFilePath): Promise<void> {
+    if (!await hasAssetTable(db)) {
+      return
+    }
+    if (!fs.existsSync(file)) {
+      await updateAssetInfoFromImports(db)
+      return
+    }
+    const assets = (await this.readTsv(file))
+      .filter(a => (a.type === 'stock' || a.type === 'crypto') && a.ticker && a.name)
+      .map(a => ({
+        type: a.type as 'stock' | 'crypto',
+        ticker: a.ticker,
+        name: a.name,
+        exchange: a.exchange || null,
+        isin: a.isin || null,
+        source: a.source || null
+      }))
+    const count = await saveAssetInfo(db, assets)
+    log(`Inserted ${count} assets to the database.`)
   }
 
   /**

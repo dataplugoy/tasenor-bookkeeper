@@ -308,6 +308,9 @@ export class ReportPlugin extends BackendPlugin {
       settings.tags = []
     }
 
+    // Let the report collect more data it needs.
+    await this.prepareSettings(db, settings)
+
     // Find the formatting text description, if it exist.
     options.format = this.getReportStructure(id, options.lang || 'en')
 
@@ -348,6 +351,16 @@ export class ReportPlugin extends BackendPlugin {
     }
 
     return report
+  }
+
+  /**
+   * Collect additional data from the database for the report into settings. By default nothing.
+   * @param db
+   * @param settings
+   */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  async prepareSettings(db: KnexDatabase, settings: ReportMeta): Promise<void> {
+    // No additional data by default.
   }
 
   /**

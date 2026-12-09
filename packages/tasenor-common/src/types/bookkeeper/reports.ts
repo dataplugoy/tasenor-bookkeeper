@@ -160,6 +160,8 @@ export interface ReportMeta {
   businessName: string
   businessId: string
   tags?: string[]
+  // Names of assets known in the database as a mapping from `type:ticker` to the name.
+  assetNames?: Record<string, string>
 }
 
 /**

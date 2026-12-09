@@ -99,6 +99,10 @@ Each plugin declares its own stable `id` in source next to `code` (backend `this
 
 Proposed documents (e.g. from the MCP server) live in the per-company `draft` table (migration `0010_add_drafts`), never in `document`, so no report or balance can count one. `apps/bookkeeper-api/src/lib/draft.ts` validates a draft as bookable (open period, date inside it, known accounts, debits = credits, amounts in cents) both on create and again on confirm; `POST /db/:db/draft/:id/confirm` creates the document and entries and deletes the draft in one transaction. The UI lists a period's drafts at the top of its Transactions page (`apps/bookkeeper/src/Components/Drafts.tsx`). `POST /auth/connector` gives a long-lived (`CONNECTOR_TOKEN_DAYS`, default 30) bookkeeping refresh token after a password check, for the MCP OAuth login.
 
+### Asset Names
+
+Per-company `asset` table (migration `0011_add_assets`) holds names, exchange and ISIN of tradeable assets keyed by `(type, ticker)`. Importers fill it via the optional `TransactionImportConnector.saveAssetInfo()` from `TransactionImportHandler.collectAssetInfo()` (LynxImport reads the IB `Financial Instrument Information` section). The migration backfills from already uploaded `process_files`. The asset report (`AssetReport`) uses it first and falls back to the global `TickerData` lists. Backups carry it as `assets.tsv`; restoring an older backup rebuilds it from the import files.
+
 ### Database Architecture
 
 - **Master database** — Users, authentication, plugin registry. Migrations in `apps/bookkeeper-api/src/migrations-master/`.
