@@ -63,10 +63,12 @@ class ReportDisplay extends Component {
     if (!report) {
       return ''
     }
+    // Reports with many columns (e.g. income statement by tags) do not fit fixed width columns.
+    const compact = report.columns.length > 4 ? ' compact' : ''
     return (
-      <div className="ReportDisplay">
+      <div className={'ReportDisplay' + compact}>
         <TableContainer>
-          <Table className="ReportDisplayTable" data-cy="box-Report" size="medium" padding="none">
+          <Table className={'ReportDisplayTable' + compact} data-cy="box-Report" size="medium" padding="none">
             <TableBody>
               <ReportHeader report={this.props.report}></ReportHeader>
               {report.data.map((line, idx) => <ReportLine key={idx} line={line} columns={report.columns}></ReportLine>)}

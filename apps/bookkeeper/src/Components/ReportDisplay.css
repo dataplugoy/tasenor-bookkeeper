@@ -42,3 +42,22 @@
   width: 1in;
   text-align: right;
 }
+
+/* Many columns: size numbers to their content instead of fixed 1in columns. */
+.ReportDisplay.compact {
+  max-width: none;
+}
+
+.ReportDisplayTable.compact {
+  max-width: none;
+}
+
+.ReportDisplayTable.compact tr td {
+  padding: 0 0.5em;
+}
+
+.ReportDisplayTable.compact .numeric,
+.ReportDisplayTable.compact .currency {
+  width: auto;
+  white-space: nowrap;
+}
