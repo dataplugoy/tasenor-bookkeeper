@@ -208,6 +208,10 @@ class EntryModel extends NavigationTargetModel {
         case 'stock-change':
           target = Object.keys((this.data as StockChangeDelta).stock.change)[row]
           delete (this.data as StockChangeDelta).stock.change[target]
+          // Do not leave an empty stock change behind.
+          if (Object.keys((this.data as StockChangeDelta).stock.change).length === 0) {
+            delete (this.data as Partial<StockChangeDelta>).stock
+          }
           return this.save()
       }
     }
@@ -313,7 +317,7 @@ class EntryModel extends NavigationTargetModel {
         this.store.addError(i18n.t('Cannot edit this entry. Period locked?'))
       }
     } else {
-      if (cursor.column !== null && cursor.column > 0 && isStockChangeDelta(this.data)) {
+      if (cursor.column !== null && cursor.column >= 0 && isStockChangeDelta(this.data)) {
         if (this.document.canEdit()) {
           this.dataEditRow = cursor.row - this.document.entries.length
           this.dataEditColumn = cursor.column
@@ -718,6 +722,14 @@ class EntryModel extends NavigationTargetModel {
   */
   get account() {
     return this.database.getAccount(this.account_id)
+  }
+
+  /**
+  * Get the type of the assets on this entry's account for asset name lookups.
+  */
+  get assetType(): 'stock' | 'crypto' {
+    const account = this.account
+    return account && account.data && account.data.code === 'CRYPTOCURRENCIES' ? 'crypto' : 'stock'
   }
 
   /**

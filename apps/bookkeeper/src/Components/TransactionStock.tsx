@@ -110,12 +110,15 @@ export interface TransactionStockChangeProps {
 export const TransactionStockChange = observer((props: TransactionStockChangeProps): JSX.Element => {
 
   const { asset, value, amount, currency, selectedColumn, tx } = props
+  const name = asset ? tx.store.assetName(tx.db, tx.assetType, asset) : undefined
 
   return (
     <TableRow>
       <TableCell sx={{ border: 0 }} variant="footer"/>
       <TableCell colSpan={2} variant="footer" className={selectedColumn === 0 ? 'sub-selected' : ''}>
         <Trans>Asset value change:</Trans>
+        {' '}
+        {tx.dataEditColumn === 0 && selectedColumn === 0 ? <TransactionStockEdit selectedColumn={0} asset={asset} value={name ? name.name : ''} tx={tx}/> : <AssetName asset={asset} name={name}/>}
       </TableCell>
       <TableCell variant="footer" align="right" className={selectedColumn === 1 ? 'sub-selected' : ''}>
         {tx.dataEditColumn === 1 && selectedColumn === 1 ? <TransactionStockEdit selectedColumn={1} asset={asset} value={asset} tx={tx}/> : asset}
@@ -130,6 +133,25 @@ export const TransactionStockChange = observer((props: TransactionStockChangePro
     </TableRow>
   )
 })
+
+interface AssetNameProps {
+  asset: Asset
+  name: { name: string, source: string | null } | null | undefined
+}
+
+/**
+ * Show the name of the asset, or highlight that it has no name.
+ */
+const AssetName = (props: AssetNameProps): JSX.Element => {
+  const { asset, name } = props
+  if (!asset || name === undefined) {
+    return <></>
+  }
+  if (name === null) {
+    return <Box component="span" sx={{ color: 'warning.main', fontStyle: 'italic' }}><Trans>(no name)</Trans></Box>
+  }
+  return <Box component="span" sx={{ fontWeight: 'normal' }}>{name.name}</Box>
+}
 
 export const EmptyStockChange = (): JSX.Element => {
   return (
@@ -155,6 +177,12 @@ export const TransactionStockEdit = observer((props: TransactionStockEditProps):
     target={tx}
     onCancel={() => tx.turnEditorOff(cursor)}
     validate={(value: string) => {
+      if (selectedColumn === 0 && !asset) {
+        return t('Enter the ticker first')
+      }
+      if (selectedColumn === 1 && !value.trim()) {
+        return t('Ticker cannot be empty')
+      }
       if (selectedColumn === 2 || selectedColumn === 3) {
         // Allow decimal comma and thousand separators like elsewhere in the UI.
         const out = num(value)
@@ -164,6 +192,14 @@ export const TransactionStockEdit = observer((props: TransactionStockEditProps):
       }
     }}
     onComplete={async (newValue: string) => {
+      if (selectedColumn === 0) {
+        await tx.store.saveAssetName(tx.db, tx.assetType, asset, newValue)
+        tx.turnEditorOff(cursor)
+        return
+      }
+      if (selectedColumn === 1) {
+        newValue = newValue.trim()
+      }
       const delta: StockChangeDelta = tx.data as StockChangeDelta
       const change = delta.stock.change[asset] as StockValueData
 
@@ -184,6 +220,14 @@ export const TransactionStockEdit = observer((props: TransactionStockEditProps):
 
       await tx.save()
       tx.turnEditorOff(cursor)
+
+      // Ask the name right away for a new ticker without one.
+      if (selectedColumn === 1 && newValue !== asset && await tx.store.fetchAssetName(tx.db, tx.assetType, newValue) === null) {
+        runInAction(() => {
+          cursor.setCell(0, cursor.row)
+          tx.turnEditorOn(cursor)
+        })
+      }
     }}
   />
 })

@@ -2,6 +2,7 @@ import express from 'express'
 import { tasenor } from '../lib/middleware'
 
 import accountRoute from './account'
+import assetRoute from './asset'
 import authRoute from './auth'
 import dbRoute from './db'
 import documentRoute from './document'
@@ -33,6 +34,7 @@ router.use('/admin/db', ...tasenor({ url: true, json: true }), adminDbRoute)
 router.use('/admin/user', ...tasenor({ url: true, json: true }), adminUserRoute)
 router.use('/auth', authRoute)
 router.use('/db/:db/account', ...tasenor({ url: true, json: true, user: true, db: true }), accountRoute)
+router.use('/db/:db/asset', ...tasenor({ url: true, json: true, user: true, db: true }), assetRoute)
 router.use('/db/:db/document', ...tasenor({ url: true, json: true, user: true, db: true }), documentRoute)
 router.use('/db/:db/draft', ...tasenor({ url: true, json: true, user: true, db: true }), draftRoute)
 router.use('/db/:db/entry', ...tasenor({ url: true, json: true, user: true, db: true }), entryRoute)

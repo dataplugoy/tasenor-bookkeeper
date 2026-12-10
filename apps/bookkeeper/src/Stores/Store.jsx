@@ -102,6 +102,10 @@ export class Store {
 
   // Cache for account descriptions list.
   entryDescriptions = {}
+  // Cache of asset names: `db:type:ticker` maps to { name, source } or null when no name is known.
+  assetNames = {}
+  // Asset names waiting for a lookup, by `db:type:ticker`.
+  assetLookupQueue = {}
   // We are busy refreshing token.
   busy = false
   // Time of the last successful token refresh.
@@ -114,6 +118,8 @@ export class Store {
       account: computed,
       accountId: observable,
       accounts: computed,
+      assetNames: observable,
+      saveAssetName: action,
       balances: computed,
       changed: observable,
       clearAccount: action,
@@ -666,6 +672,89 @@ export class Store {
       return
     }
     return this.request('/db/' + db + '/period/' + periodId + '?data')
+  }
+
+  /**
+   * Get the name of an asset, if known. Returns undefined while the name is being looked up and
+   * null when there is no name. Unknown names are looked up in batches in the background.
+   * @param {string} db
+   * @param {string} type Either 'stock' or 'crypto'.
+   * @param {string} ticker
+   */
+  assetName(db, type, ticker) {
+    const key = `${db}:${type}:${ticker}`
+    if (key in this.assetNames) {
+      return this.assetNames[key]
+    }
+    if (!db || !ticker || !this.token) {
+      return null
+    }
+    if (!(key in this.assetLookupQueue)) {
+      const empty = Object.keys(this.assetLookupQueue).length === 0
+      this.assetLookupQueue[key] = { db, type, ticker }
+      if (empty) {
+        setTimeout(() => this.lookupAssetNames(), 50)
+      }
+    }
+    return undefined
+  }
+
+  /**
+   * Look up all queued asset names.
+   */
+  async lookupAssetNames() {
+    const queue = Object.values(this.assetLookupQueue)
+    this.assetLookupQueue = {}
+    const byDb = {}
+    for (const q of queue) {
+      byDb[q.db] = byDb[q.db] || []
+      byDb[q.db].push({ type: q.type, ticker: q.ticker })
+    }
+    for (const [db, queries] of Object.entries(byDb)) {
+      const result = await this.request(`/db/${db}/asset/lookup`, 'POST', queries, null, true)
+      runInAction(() => {
+        for (const q of queries) {
+          const key = `${q.type}:${q.ticker}`
+          this.assetNames[`${db}:${key}`] = result && result[key] ? result[key] : null
+        }
+      })
+    }
+  }
+
+  /**
+   * Get the name of an asset, looking it up first if not yet known.
+   * @param {string} db
+   * @param {string} type
+   * @param {string} ticker
+   */
+  async fetchAssetName(db, type, ticker) {
+    if (this.assetName(db, type, ticker) === undefined) {
+      await this.lookupAssetNames()
+    }
+    return this.assetNames[`${db}:${type}:${ticker}`] || null
+  }
+
+  /**
+   * Set the name of an asset manually. An empty name removes the stored name.
+   * @param {string} db
+   * @param {string} type
+   * @param {string} ticker
+   * @param {string} name
+   */
+  async saveAssetName(db, type, ticker, name) {
+    name = name.trim()
+    const path = `/db/${db}/asset/${encodeURIComponent(type)}/${encodeURIComponent(ticker)}`
+    const ok = name ? await this.request(path, 'PUT', { name }) : await this.request(path, 'DELETE')
+    if (ok) {
+      runInAction(() => {
+        // Removing may reveal a name from the ticker lists, so look it up again.
+        delete this.assetNames[`${db}:${type}:${ticker}`]
+        if (name) {
+          this.assetNames[`${db}:${type}:${ticker}`] = { name, source: 'manual' }
+        }
+      })
+    }
+    return ok
   }
 
   /**

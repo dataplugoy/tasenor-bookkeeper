@@ -9,13 +9,19 @@ export async function hasAssetTable(db: KnexDatabase): Promise<boolean> {
 }
 
 /**
- * Insert or update asset information. The latest information for the same type and ticker wins.
+ * The source of the names entered by a user. Automatic sources never overwrite these.
+ */
+export const MANUAL_ASSET_SOURCE = 'manual'
+
+/**
+ * Insert or update asset information. The latest information for the same type and ticker wins,
+ * except that a name entered manually is kept when the new information comes from an automatic source.
  */
 export async function saveAssetInfo(db: KnexDatabase, infos: AssetInfo[]): Promise<number> {
   if (!infos.length || !await hasAssetTable(db)) {
     return 0
   }
-  const rows = infos.map(info => ({
+  const toRow = (info: AssetInfo) => ({
     type: info.type,
     ticker: info.ticker.substring(0, 64),
     name: info.name.substring(0, 256),
@@ -23,9 +29,43 @@ export async function saveAssetInfo(db: KnexDatabase, infos: AssetInfo[]): Promi
     isin: info.isin ? info.isin.substring(0, 32) : null,
     source: info.source ? info.source.substring(0, 32) : null,
     updated: new Date()
-  }))
-  await db('asset').insert(rows).onConflict(['type', 'ticker']).merge(['name', 'exchange', 'isin', 'source', 'updated'])
+  })
+  // The same ticker twice in one statement is an error in PostgreSQL: the last one wins.
+  const unique: Record<string, ReturnType<typeof toRow>> = {}
+  for (const info of infos) {
+    unique[`${info.type}:${info.ticker}`] = toRow(info)
+  }
+  const rows = Object.values(unique)
+  const manual = rows.filter(r => r.source === MANUAL_ASSET_SOURCE)
+  const automatic = rows.filter(r => r.source !== MANUAL_ASSET_SOURCE)
+  if (manual.length) {
+    await db('asset').insert(manual).onConflict(['type', 'ticker']).merge(['name', 'exchange', 'isin', 'source', 'updated'])
+  }
+  if (automatic.length) {
+    await db('asset').insert(automatic).onConflict(['type', 'ticker']).merge(['name', 'exchange', 'isin', 'source', 'updated'])
+      .whereRaw('asset.source IS DISTINCT FROM ?', [MANUAL_ASSET_SOURCE])
+  }
   return rows.length
+}
+
+/**
+ * Get all asset information stored for the company.
+ */
+export async function getAssetInfo(db: KnexDatabase): Promise<AssetInfo[]> {
+  if (!await hasAssetTable(db)) {
+    return []
+  }
+  return db('asset').select('type', 'ticker', 'name', 'exchange', 'isin', 'source').orderBy(['type', 'ticker'])
+}
+
+/**
+ * Remove the stored information of an asset. Returns true if it existed.
+ */
+export async function deleteAssetInfo(db: KnexDatabase, type: string, ticker: string): Promise<boolean> {
+  if (!await hasAssetTable(db)) {
+    return false
+  }
+  return (await db('asset').where({ type, ticker }).delete()) > 0
 }
 
 /**
